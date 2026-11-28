@@ -1,10 +1,12 @@
 package com.example.managerproject.ui
 
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.managerproject.ManagerApplication
+import com.example.managerproject.ui.board.BoardViewModel
 import com.example.managerproject.ui.boards.BoardsViewModel
 
 /**
@@ -17,6 +19,10 @@ object AppViewModelProvider {
     val Factory = viewModelFactory {
         initializer {
             BoardsViewModel(managerApplication().container.taskRepository)
+        }
+        initializer {
+            // createSavedStateHandle() gives the ViewModel the navigation arguments (boardId)
+            BoardViewModel(createSavedStateHandle(), managerApplication().container.taskRepository)
         }
     }
 }

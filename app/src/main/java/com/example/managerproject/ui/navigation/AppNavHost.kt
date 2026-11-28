@@ -14,6 +14,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.managerproject.ui.board.BoardScreen
 import com.example.managerproject.ui.boards.BoardsScreen
 import com.example.managerproject.ui.navigation.AppDestinations.Args
 import com.example.managerproject.ui.screens.TempAction
@@ -77,14 +78,10 @@ fun AppNavHost(
             arguments = listOf(navArgument(Args.BOARD_ID) { type = NavType.LongType }),
         ) { entry ->
             val boardId = entry.arguments?.getLong(Args.BOARD_ID) ?: AppDestinations.NO_ID
-            TemporaryScreen(
-                title = "Board $boardId",
-                description = "Columns and cards of board $boardId.",
-                actions = listOf(
-                    TempAction("Open card 1") { navController.navigate(AppDestinations.cardDetail(1)) },
-                    TempAction("Add card to column 1") { navController.navigate(AppDestinations.newCard(boardId, 1)) },
-                ),
-                onNavigateUp = { navController.popBackStack() },
+            BoardScreen(
+                onBack = { navController.popBackStack() },
+                onOpenCard = { cardId -> navController.navigate(AppDestinations.cardDetail(cardId)) },
+                onAddCard = { columnId -> navController.navigate(AppDestinations.newCard(boardId, columnId)) },
             )
         }
 
