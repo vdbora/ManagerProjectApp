@@ -27,6 +27,7 @@ interface TaskRepository {
     // ---------- Columns ----------
     fun observeColumns(boardId: Long): Flow<List<ColumnEntity>>
     suspend fun getColumns(boardId: Long): List<ColumnEntity>
+    suspend fun getColumn(columnId: Long): ColumnEntity?
     suspend fun addColumn(boardId: Long, title: String, status: TaskStatus): Long
     suspend fun deleteColumn(column: ColumnEntity)
 

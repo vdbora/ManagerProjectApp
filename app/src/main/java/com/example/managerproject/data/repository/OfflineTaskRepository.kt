@@ -52,6 +52,8 @@ class OfflineTaskRepository(private val db: AppDatabase) : TaskRepository {
 
     override suspend fun getColumns(boardId: Long): List<ColumnEntity> = columnDao.getColumns(boardId)
 
+    override suspend fun getColumn(columnId: Long): ColumnEntity? = columnDao.getColumn(columnId)
+
     override suspend fun addColumn(boardId: Long, title: String, status: TaskStatus): Long {
         val position = (columnDao.maxPosition(boardId) ?: -1) + 1
         return columnDao.insert(ColumnEntity(boardId = boardId, title = title.trim(), status = status, position = position))

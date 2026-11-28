@@ -8,6 +8,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.managerproject.ManagerApplication
 import com.example.managerproject.ui.board.BoardViewModel
 import com.example.managerproject.ui.boards.BoardsViewModel
+import com.example.managerproject.ui.cardedit.CardEditViewModel
 
 /**
  * Factory that creates every ViewModel of the app with its dependencies
@@ -23,6 +24,9 @@ object AppViewModelProvider {
         initializer {
             // createSavedStateHandle() gives the ViewModel the navigation arguments (boardId)
             BoardViewModel(createSavedStateHandle(), managerApplication().container.taskRepository)
+        }
+        initializer {
+            CardEditViewModel(createSavedStateHandle(), managerApplication().container.taskRepository)
         }
     }
 }

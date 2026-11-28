@@ -16,6 +16,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.managerproject.ui.board.BoardScreen
 import com.example.managerproject.ui.boards.BoardsScreen
+import com.example.managerproject.ui.cardedit.CardEditScreen
 import com.example.managerproject.ui.navigation.AppDestinations.Args
 import com.example.managerproject.ui.screens.TempAction
 import com.example.managerproject.ui.screens.TemporaryScreen
@@ -108,21 +109,16 @@ fun AppNavHost(
                 navArgument(Args.CARD_ID) { type = NavType.LongType; defaultValue = AppDestinations.NO_ID },
             ),
         ) { entry ->
-            val cardId = entry.arguments?.getLong(Args.CARD_ID) ?: AppDestinations.NO_ID
-            val columnId = entry.arguments?.getLong(Args.COLUMN_ID) ?: AppDestinations.NO_ID
             // The Camera screen puts the photo path here before it closes
             val photoPath by entry.savedStateHandle
                 .getStateFlow<String?>(Args.PHOTO_PATH, null)
                 .collectAsStateWithLifecycle()
-            TemporaryScreen(
-                title = if (cardId == AppDestinations.NO_ID) "New card" else "Edit card $cardId",
-                description = "Column: $columnId\nPhoto: ${photoPath ?: "none"}",
-                actions = listOf(
-                    TempAction("Save") { navController.popBackStack() },
-                    TempAction("Take photo") { navController.navigate(AppDestinations.CAMERA) },
-                    TempAction("Cancel") { navController.popBackStack() },
-                ),
-                onNavigateUp = { navController.popBackStack() },
+            CardEditScreen(
+                onClose = { navController.popBackStack() },
+                onTakePhoto = { navController.navigate(AppDestinations.CAMERA) },
+                photoFromCamera = photoPath,
+                // Remove the result so it is not applied a second time
+                onPhotoConsumed = { entry.savedStateHandle[Args.PHOTO_PATH] = null },
             )
         }
 
