@@ -16,6 +16,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.managerproject.ui.board.BoardScreen
 import com.example.managerproject.ui.boards.BoardsScreen
+import com.example.managerproject.ui.carddetail.CardDetailScreen
 import com.example.managerproject.ui.cardedit.CardEditScreen
 import com.example.managerproject.ui.navigation.AppDestinations.Args
 import com.example.managerproject.ui.screens.TempAction
@@ -90,13 +91,10 @@ fun AppNavHost(
         composable(
             route = AppDestinations.CARD_DETAIL,
             arguments = listOf(navArgument(Args.CARD_ID) { type = NavType.LongType }),
-        ) { entry ->
-            val cardId = entry.arguments?.getLong(Args.CARD_ID) ?: AppDestinations.NO_ID
-            TemporaryScreen(
-                title = "Card $cardId",
-                description = "Details of card $cardId.",
-                actions = listOf(TempAction("Edit") { navController.navigate(AppDestinations.editCard(cardId)) }),
-                onNavigateUp = { navController.popBackStack() },
+        ) {
+            CardDetailScreen(
+                onBack = { navController.popBackStack() },
+                onEdit = { cardId -> navController.navigate(AppDestinations.editCard(cardId)) },
             )
         }
 

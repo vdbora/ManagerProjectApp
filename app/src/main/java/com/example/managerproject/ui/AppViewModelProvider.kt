@@ -8,6 +8,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.managerproject.ManagerApplication
 import com.example.managerproject.ui.board.BoardViewModel
 import com.example.managerproject.ui.boards.BoardsViewModel
+import com.example.managerproject.ui.carddetail.CardDetailViewModel
 import com.example.managerproject.ui.cardedit.CardEditViewModel
 
 /**
@@ -27,6 +28,9 @@ object AppViewModelProvider {
         }
         initializer {
             CardEditViewModel(createSavedStateHandle(), managerApplication().container.taskRepository)
+        }
+        initializer {
+            CardDetailViewModel(createSavedStateHandle(), managerApplication().container.taskRepository)
         }
     }
 }
