@@ -7,6 +7,7 @@ import com.example.managerproject.data.local.entity.CardEntity
 import com.example.managerproject.data.local.entity.ColumnEntity
 import com.example.managerproject.data.model.TaskStatus
 import com.example.managerproject.data.repository.TaskRepository
+import com.example.managerproject.data.undo.UndoDeleteManager
 import com.example.managerproject.ui.navigation.AppDestinations
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -35,6 +36,8 @@ data class BoardUiState(
     val isLoading: Boolean = true,
     /** True if the board was deleted while this screen was open. */
     val boardMissing: Boolean = false,
+    /** A card of this board that was just deleted and can still be restored (Undo snackbar). */
+    val undoCard: CardEntity? = null,
 )
 
 /**
@@ -45,6 +48,7 @@ data class BoardUiState(
 class BoardViewModel(
     savedStateHandle: SavedStateHandle,
     private val repository: TaskRepository,
+    private val undoDeleteManager: UndoDeleteManager,
 ) : ViewModel() {
 
     val boardId: Long = checkNotNull(savedStateHandle[AppDestinations.Args.BOARD_ID])
@@ -52,7 +56,7 @@ class BoardViewModel(
     private val dialog = MutableStateFlow<ColumnDialog>(ColumnDialog.None)
 
     /**
-     * Three Room queries combined into one state. Whenever a board, column or card row
+     * Three Room queries + the dialog + the Undo holder combined into one state. Whenever a row
      * changes in the database, a new BoardUiState is produced automatically.
      */
     val uiState: StateFlow<BoardUiState> = combine(
@@ -60,7 +64,8 @@ class BoardViewModel(
         repository.observeColumns(boardId),
         repository.observeCardsForBoard(boardId),
         dialog,
-    ) { board, columns, cards, dialog ->
+        undoDeleteManager.lastDeleted,
+    ) { board, columns, cards, dialog, deleted ->
         val cardsByColumn = cards.groupBy { it.columnId }
         BoardUiState(
             boardTitle = board?.title.orEmpty(),
@@ -68,6 +73,8 @@ class BoardViewModel(
             dialog = dialog,
             isLoading = false,
             boardMissing = board == null,
+            // Only offer Undo here if the deleted card belonged to one of this board's columns
+            undoCard = deleted?.takeIf { card -> columns.any { it.id == card.columnId } },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BoardUiState())
 
@@ -93,4 +100,10 @@ class BoardViewModel(
             dismissDialog()
         }
     }
+
+    /** Snackbar "Undo" pressed: put the card back (same id, same column, same photo). */
+    fun undoDelete() { undoDeleteManager.undo() }
+
+    /** Snackbar closed without Undo: the delete becomes final. */
+    fun dismissUndo() { undoDeleteManager.dismiss() }
 }

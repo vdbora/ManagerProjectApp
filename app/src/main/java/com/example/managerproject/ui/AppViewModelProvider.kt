@@ -24,13 +24,15 @@ object AppViewModelProvider {
         }
         initializer {
             // createSavedStateHandle() gives the ViewModel the navigation arguments (boardId)
-            BoardViewModel(createSavedStateHandle(), managerApplication().container.taskRepository)
+            val container = managerApplication().container
+            BoardViewModel(createSavedStateHandle(), container.taskRepository, container.undoDeleteManager)
         }
         initializer {
             CardEditViewModel(createSavedStateHandle(), managerApplication().container.taskRepository)
         }
         initializer {
-            CardDetailViewModel(createSavedStateHandle(), managerApplication().container.taskRepository)
+            val container = managerApplication().container
+            CardDetailViewModel(createSavedStateHandle(), container.taskRepository, container.undoDeleteManager)
         }
     }
 }

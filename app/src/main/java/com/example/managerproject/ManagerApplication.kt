@@ -22,7 +22,7 @@ class ManagerApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        container = DefaultAppContainer(this)
+        container = DefaultAppContainer(this, applicationScope)
 
         // Open the database early on a background thread, so it is created (with the
         // sample board on first launch) before the first screen asks for data.

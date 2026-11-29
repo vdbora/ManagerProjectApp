@@ -32,6 +32,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -66,6 +70,23 @@ fun BoardScreen(
     viewModel: BoardViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    // A card of this board was deleted: offer Undo. Keyed by the card id, so it shows once per delete.
+    val undoCard = uiState.undoCard
+    LaunchedEffect(undoCard?.id) {
+        if (undoCard == null) return@LaunchedEffect
+        val result = snackbarHostState.showSnackbar(
+            message = "Card \"${undoCard.title}\" deleted",
+            actionLabel = "Undo",
+            withDismissAction = true,
+            duration = SnackbarDuration.Long,
+        )
+        when (result) {
+            SnackbarResult.ActionPerformed -> viewModel.undoDelete()
+            SnackbarResult.Dismissed -> viewModel.dismissUndo()
+        }
+    }
 
     // If the board no longer exists (deleted elsewhere), leave the screen
     LaunchedEffect(uiState.boardMissing) {
@@ -79,6 +100,7 @@ fun BoardScreen(
         onAddCard = onAddCard,
         onAddColumn = viewModel::showAddColumn,
         onDeleteColumn = viewModel::showDeleteColumn,
+        snackbarHostState = snackbarHostState,
     )
 
     when (val dialog = uiState.dialog) {
@@ -101,9 +123,11 @@ fun BoardContent(
     onAddCard: (Long) -> Unit,
     onAddColumn: () -> Unit,
     onDeleteColumn: (ColumnWithCards) -> Unit,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text(uiState.boardTitle, maxLines = 1, overflow = TextOverflow.Ellipsis) },

@@ -7,6 +7,7 @@ import com.example.managerproject.data.local.entity.CardEntity
 import com.example.managerproject.data.local.entity.ColumnEntity
 import com.example.managerproject.data.model.TaskStatus
 import com.example.managerproject.data.repository.TaskRepository
+import com.example.managerproject.data.undo.UndoDeleteManager
 import com.example.managerproject.ui.navigation.AppDestinations
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -46,6 +47,7 @@ private data class Overlays(val delete: Boolean = false, val move: Boolean = fal
 class CardDetailViewModel(
     savedStateHandle: SavedStateHandle,
     private val repository: TaskRepository,
+    private val undoDeleteManager: UndoDeleteManager,
 ) : ViewModel() {
 
     private val cardId: Long = checkNotNull(savedStateHandle[AppDestinations.Args.CARD_ID])
@@ -97,10 +99,13 @@ class CardDetailViewModel(
         viewModelScope.launch { repository.markDone(cardId) }
     }
 
-    /** DELETE. The card Flow then emits null and the screen closes. */
+    /**
+     * DELETE through the UndoDeleteManager, so the Board screen can offer Undo.
+     * The card Flow then emits null and the screen closes.
+     */
     fun deleteCard() {
         showDeleteDialog(false)
         val card = uiState.value.card ?: return
-        viewModelScope.launch { repository.deleteCard(card) }
+        undoDeleteManager.delete(card)
     }
 }
