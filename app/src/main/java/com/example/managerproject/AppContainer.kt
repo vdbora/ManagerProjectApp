@@ -1,11 +1,18 @@
 package com.example.managerproject
 
 import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.preferencesDataStore
 import com.example.managerproject.data.local.AppDatabase
+import com.example.managerproject.data.preferences.UserPreferencesRepository
 import com.example.managerproject.data.repository.OfflineTaskRepository
 import com.example.managerproject.data.repository.TaskRepository
 import com.example.managerproject.data.undo.UndoDeleteManager
 import kotlinx.coroutines.CoroutineScope
+
+/** One DataStore file (user_settings.preferences_pb) for the whole app. */
+private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "user_settings")
 
 /**
  * Simple manual dependency injection: one place that creates the app's shared objects.
@@ -15,11 +22,12 @@ import kotlinx.coroutines.CoroutineScope
 interface AppContainer {
     val taskRepository: TaskRepository
     val undoDeleteManager: UndoDeleteManager
+    val userPreferencesRepository: UserPreferencesRepository
 }
 
 /** Real container used by the running app. */
 class DefaultAppContainer(
-    context: Context,
+    private val context: Context,
     private val applicationScope: CoroutineScope,
 ) : AppContainer {
 
@@ -31,5 +39,10 @@ class DefaultAppContainer(
     // One shared instance: the Card Detail screen deletes, the Board screen offers Undo
     override val undoDeleteManager: UndoDeleteManager by lazy {
         UndoDeleteManager(taskRepository, applicationScope)
+    }
+
+    // Settings (theme, shake, reminders) stored with DataStore
+    override val userPreferencesRepository: UserPreferencesRepository by lazy {
+        UserPreferencesRepository(context.dataStore)
     }
 }

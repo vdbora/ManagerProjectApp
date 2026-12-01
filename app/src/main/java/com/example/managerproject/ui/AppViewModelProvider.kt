@@ -10,6 +10,7 @@ import com.example.managerproject.ui.board.BoardViewModel
 import com.example.managerproject.ui.boards.BoardsViewModel
 import com.example.managerproject.ui.carddetail.CardDetailViewModel
 import com.example.managerproject.ui.cardedit.CardEditViewModel
+import com.example.managerproject.ui.settings.SettingsViewModel
 
 /**
  * Factory that creates every ViewModel of the app with its dependencies
@@ -33,6 +34,9 @@ object AppViewModelProvider {
         initializer {
             val container = managerApplication().container
             CardDetailViewModel(createSavedStateHandle(), container.taskRepository, container.undoDeleteManager)
+        }
+        initializer {
+            SettingsViewModel(managerApplication().container.userPreferencesRepository)
         }
     }
 }

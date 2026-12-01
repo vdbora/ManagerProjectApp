@@ -1,0 +1,279 @@
+package com.example.managerproject.ui.settings
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
+import androidx.compose.material.icons.filled.BrightnessAuto
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.SettingsBrightness
+import androidx.compose.material.icons.filled.Vibration
+import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.managerproject.data.preferences.ThemeMode
+import com.example.managerproject.data.preferences.UserPreferences
+import com.example.managerproject.ui.AppViewModelProvider
+
+@Composable
+fun SettingsScreen(
+    onBack: () -> Unit,
+    onShowOnboarding: () -> Unit,
+    viewModel: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    SettingsContent(
+        preferences = uiState.preferences,
+        onBack = onBack,
+        onThemeModeChange = viewModel::setThemeMode,
+        onShakeToUndoChange = viewModel::setShakeToUndo,
+        onShakeSensitivityChange = viewModel::setShakeSensitivity,
+        onRemindersChange = viewModel::setRemindersEnabled,
+        onShowOnboarding = onShowOnboarding,
+    )
+}
+
+/** Stateless UI: everything comes in as parameters (easy to preview and test). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsContent(
+    preferences: UserPreferences,
+    onBack: () -> Unit,
+    onThemeModeChange: (ThemeMode) -> Unit,
+    onShakeToUndoChange: (Boolean) -> Unit,
+    onShakeSensitivityChange: (Float) -> Unit,
+    onRemindersChange: (Boolean) -> Unit,
+    onShowOnboarding: () -> Unit,
+) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Settings") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                },
+            )
+        },
+    ) { innerPadding ->
+        // Centred and limited to 640dp, so the rows are not stretched in landscape / on tablets
+        Box(
+            Modifier.padding(innerPadding).fillMaxSize().verticalScroll(rememberScrollState()),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            Column(
+                Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(16.dp),
+            ) {
+                SectionTitle("Appearance")
+                ThemeSection(preferences.themeMode, onThemeModeChange)
+
+                SectionTitle("Gestures")
+                SettingsCard {
+                    SwitchRow(
+                        icon = Icons.Filled.Vibration,
+                        title = "Shake to undo",
+                        subtitle = "Shake the phone to restore the last deleted card",
+                        checked = preferences.shakeToUndo,
+                        onCheckedChange = onShakeToUndoChange,
+                        tag = "shake_switch",
+                    )
+                    SensitivitySlider(
+                        value = preferences.shakeSensitivity,
+                        enabled = preferences.shakeToUndo,
+                        onValueChange = onShakeSensitivityChange,
+                    )
+                }
+
+                SectionTitle("Reminders")
+                SettingsCard {
+                    SwitchRow(
+                        icon = Icons.Filled.Notifications,
+                        title = "Due date reminders",
+                        subtitle = "Daily notification about cards due within 24 hours",
+                        checked = preferences.remindersEnabled,
+                        onCheckedChange = onRemindersChange,
+                        tag = "reminders_switch",
+                    )
+                }
+
+                SectionTitle("About")
+                SettingsCard {
+                    ListItem(
+                        headlineContent = { Text("Show onboarding again") },
+                        supportingContent = { Text("The welcome pages from the first launch") },
+                        leadingContent = { Icon(Icons.AutoMirrored.Filled.HelpOutline, contentDescription = null) },
+                        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                        modifier = Modifier.selectable(selected = false, onClick = onShowOnboarding, role = Role.Button),
+                    )
+                    ListItem(
+                        headlineContent = { Text("Version") },
+                        supportingContent = { Text(appVersion()) },
+                        leadingContent = { Icon(Icons.Filled.Info, contentDescription = null) },
+                        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                    )
+                }
+            }
+        }
+    }
+}
+
+// ---------- Theme ----------
+
+private data class ThemeOption(val mode: ThemeMode, val title: String, val subtitle: String, val icon: ImageVector)
+
+private val themeOptions = listOf(
+    ThemeOption(ThemeMode.SYSTEM, "System default", "Follow the phone setting", Icons.Filled.SettingsBrightness),
+    ThemeOption(ThemeMode.LIGHT, "Light", "Always light", Icons.Filled.LightMode),
+    ThemeOption(ThemeMode.DARK, "Dark", "Always dark", Icons.Filled.DarkMode),
+    ThemeOption(ThemeMode.AUTO, "Auto (light sensor)", "Dark in a dark room, light in daylight", Icons.Filled.BrightnessAuto),
+)
+
+/** Radio-button list. selectableGroup() lets TalkBack announce it as one group of choices. */
+@Composable
+private fun ThemeSection(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
+    SettingsCard(Modifier.selectableGroup()) {
+        themeOptions.forEach { option ->
+            ListItem(
+                headlineContent = { Text(option.title) },
+                supportingContent = { Text(option.subtitle) },
+                leadingContent = { Icon(option.icon, contentDescription = null) },
+                // onClick = null: the whole row handles the click, not only the small radio button
+                trailingContent = { RadioButton(selected = option.mode == selected, onClick = null) },
+                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                modifier = Modifier
+                    .selectable(
+                        selected = option.mode == selected,
+                        onClick = { onSelect(option.mode) },
+                        role = Role.RadioButton,
+                    )
+                    .testTag("theme_${option.mode.name.lowercase()}"),
+            )
+        }
+    }
+}
+
+// ---------- Building blocks ----------
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 4.dp, top = 16.dp, bottom = 8.dp),
+    )
+}
+
+@Composable
+private fun SettingsCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    ElevatedCard(
+        modifier = modifier.fillMaxWidth(),
+        colors = androidx.compose.material3.CardDefaults.elevatedCardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        ),
+    ) {
+        Column { content() }
+    }
+}
+
+@Composable
+private fun SwitchRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    tag: String,
+) {
+    ListItem(
+        headlineContent = { Text(title) },
+        supportingContent = { Text(subtitle) },
+        leadingContent = { Icon(icon, contentDescription = null) },
+        trailingContent = { Switch(checked = checked, onCheckedChange = null) },
+        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        // The whole row toggles the switch (bigger touch target)
+        modifier = Modifier
+            .toggleable(value = checked, onValueChange = onCheckedChange, role = Role.Switch)
+            .testTag(tag),
+    )
+}
+
+/**
+ * The slider keeps its own value while it is dragged and saves to DataStore only
+ * when the finger is lifted, instead of writing the file on every small move.
+ */
+@Composable
+private fun SensitivitySlider(value: Float, enabled: Boolean, onValueChange: (Float) -> Unit) {
+    var current by remember(value) { mutableFloatStateOf(value) }
+    Column(Modifier.padding(start = 56.dp, end = 16.dp, bottom = 12.dp)) {
+        Text(
+            "Sensitivity",
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+        )
+        Slider(
+            value = current,
+            onValueChange = { current = it },
+            onValueChangeFinished = { onValueChange(current) },
+            enabled = enabled,
+            steps = 3, // 5 positions: 0, 0.25, 0.5, 0.75, 1
+            modifier = Modifier.testTag("shake_sensitivity"),
+        )
+        Row(Modifier.fillMaxWidth()) {
+            Text("Strong shake", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.weight(1f))
+            Text("Light shake", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.height(4.dp))
+    }
+}
+
+@Composable
+private fun appVersion(): String {
+    val context = LocalContext.current
+    return remember {
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
+            .getOrNull() ?: "1.0"
+    }
+}

@@ -19,6 +19,7 @@ import com.example.managerproject.ui.boards.BoardsScreen
 import com.example.managerproject.ui.carddetail.CardDetailScreen
 import com.example.managerproject.ui.cardedit.CardEditScreen
 import com.example.managerproject.ui.navigation.AppDestinations.Args
+import com.example.managerproject.ui.settings.SettingsScreen
 import com.example.managerproject.ui.screens.TempAction
 import com.example.managerproject.ui.screens.TemporaryScreen
 
@@ -138,11 +139,9 @@ fun AppNavHost(
 
         // ---------- Settings ----------
         composable(AppDestinations.SETTINGS) {
-            TemporaryScreen(
-                title = "Settings",
-                description = "Theme, sensors and reminders.",
-                actions = listOf(TempAction("Show onboarding again") { navController.navigate(AppDestinations.ONBOARDING) }),
-                onNavigateUp = { navController.popBackStack() },
+            SettingsScreen(
+                onBack = { navController.popBackStack() },
+                onShowOnboarding = { navController.navigate(AppDestinations.ONBOARDING) },
             )
         }
     }
