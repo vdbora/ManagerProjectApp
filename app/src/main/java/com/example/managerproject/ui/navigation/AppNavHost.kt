@@ -19,6 +19,7 @@ import com.example.managerproject.ui.boards.BoardsScreen
 import com.example.managerproject.ui.carddetail.CardDetailScreen
 import com.example.managerproject.ui.cardedit.CardEditScreen
 import com.example.managerproject.ui.navigation.AppDestinations.Args
+import com.example.managerproject.ui.onboarding.OnboardingScreen
 import com.example.managerproject.ui.settings.SettingsScreen
 import com.example.managerproject.ui.screens.TempAction
 import com.example.managerproject.ui.screens.TemporaryScreen
@@ -52,18 +53,19 @@ fun AppNavHost(
 
         // ---------- Onboarding ----------
         composable(AppDestinations.ONBOARDING) {
-            TemporaryScreen(
-                title = "Welcome",
-                description = "Onboarding (first launch only).",
-                actions = listOf(
-                    TempAction("Get started") {
-                        // Clear the whole back stack: Boards becomes the only screen,
-                        // so system Back from Boards closes the app instead of reopening onboarding
+            OnboardingScreen(
+                onFinished = {
+                    if (navController.previousBackStackEntry != null) {
+                        // Opened again from Settings: just go back there
+                        navController.popBackStack()
+                    } else {
+                        // First launch: clear the back stack so Boards becomes the only screen,
+                        // and system Back from Boards closes the app instead of reopening onboarding
                         navController.navigate(AppDestinations.BOARDS) {
                             popUpTo(navController.graph.id) { inclusive = true }
                         }
                     }
-                ),
+                },
             )
         }
 

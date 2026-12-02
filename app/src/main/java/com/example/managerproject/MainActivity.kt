@@ -9,9 +9,11 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.managerproject.data.preferences.ThemeMode
 import com.example.managerproject.data.preferences.UserPreferences
+import com.example.managerproject.ui.navigation.AppDestinations
 import com.example.managerproject.ui.navigation.AppNavHost
 import com.example.managerproject.ui.theme.ManagerProjectTheme
 
@@ -26,11 +28,13 @@ class MainActivity : ComponentActivity() {
         setContent {
             // The theme setting from DataStore. When it changes in Settings, this Flow
             // emits again and the whole app recomposes with the new colours.
+            // null until DataStore has been read (a few milliseconds after start)
             val preferences by preferencesRepository.preferences
-                .collectAsStateWithLifecycle(initialValue = UserPreferences())
+                .collectAsStateWithLifecycle(initialValue = null)
+            val loaded: UserPreferences? = preferences
 
             val systemDark = isSystemInDarkTheme()
-            val darkTheme = when (preferences.themeMode) {
+            val darkTheme = when (loaded?.themeMode ?: ThemeMode.SYSTEM) {
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
                 // AUTO will use the ambient light sensor (later commit); until then it follows the system
@@ -48,7 +52,15 @@ class MainActivity : ComponentActivity() {
             }
 
             ManagerProjectTheme(darkTheme = darkTheme) {
-                AppNavHost()
+                // Wait for the settings, so we know whether to start with the onboarding
+                if (loaded != null) {
+                    // Decided ONCE (rememberSaveable, also kept on rotation). If it followed the flag,
+                    // finishing the onboarding would change the start screen and reset the navigation.
+                    val startDestination = rememberSaveable {
+                        if (loaded.onboardingCompleted) AppDestinations.BOARDS else AppDestinations.ONBOARDING
+                    }
+                    AppNavHost(startDestination = startDestination)
+                }
             }
         }
     }

@@ -26,6 +26,7 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         val SHAKE_TO_UNDO = booleanPreferencesKey("shake_to_undo")
         val SHAKE_SENSITIVITY = floatPreferencesKey("shake_sensitivity")
         val REMINDERS_ENABLED = booleanPreferencesKey("reminders_enabled")
+        val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
     }
 
     val preferences: Flow<UserPreferences> = dataStore.data
@@ -40,6 +41,7 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
                 shakeToUndo = prefs[Keys.SHAKE_TO_UNDO] ?: defaults.shakeToUndo,
                 shakeSensitivity = prefs[Keys.SHAKE_SENSITIVITY] ?: defaults.shakeSensitivity,
                 remindersEnabled = prefs[Keys.REMINDERS_ENABLED] ?: defaults.remindersEnabled,
+                onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: defaults.onboardingCompleted,
             )
         }
 
@@ -57,5 +59,9 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setRemindersEnabled(enabled: Boolean) {
         dataStore.edit { it[Keys.REMINDERS_ENABLED] = enabled }
+    }
+
+    suspend fun setOnboardingCompleted(completed: Boolean) {
+        dataStore.edit { it[Keys.ONBOARDING_COMPLETED] = completed }
     }
 }

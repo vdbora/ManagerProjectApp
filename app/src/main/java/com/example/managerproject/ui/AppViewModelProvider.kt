@@ -10,6 +10,7 @@ import com.example.managerproject.ui.board.BoardViewModel
 import com.example.managerproject.ui.boards.BoardsViewModel
 import com.example.managerproject.ui.carddetail.CardDetailViewModel
 import com.example.managerproject.ui.cardedit.CardEditViewModel
+import com.example.managerproject.ui.onboarding.OnboardingViewModel
 import com.example.managerproject.ui.settings.SettingsViewModel
 
 /**
@@ -37,6 +38,9 @@ object AppViewModelProvider {
         }
         initializer {
             SettingsViewModel(managerApplication().container.userPreferencesRepository)
+        }
+        initializer {
+            OnboardingViewModel(managerApplication().container.userPreferencesRepository)
         }
     }
 }

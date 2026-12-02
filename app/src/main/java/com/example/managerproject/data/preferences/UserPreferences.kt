@@ -23,4 +23,6 @@ data class UserPreferences(
     val shakeSensitivity: Float = 0.5f,
     /** Daily notification about cards that are due soon (WorkManager). */
     val remindersEnabled: Boolean = true,
+    /** False until the user has finished (or skipped) the onboarding pages once. */
+    val onboardingCompleted: Boolean = false,
 )
