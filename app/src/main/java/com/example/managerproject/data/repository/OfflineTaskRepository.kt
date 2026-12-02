@@ -7,8 +7,8 @@ import com.example.managerproject.data.local.entity.BoardSummary
 import com.example.managerproject.data.local.entity.CardEntity
 import com.example.managerproject.data.local.entity.ColumnEntity
 import com.example.managerproject.data.model.TaskStatus
+import com.example.managerproject.data.photos.PhotoStorage
 import kotlinx.coroutines.flow.Flow
-import java.io.File
 
 /**
  * TaskRepository backed by the local Room database (works fully offline).
@@ -43,7 +43,7 @@ class OfflineTaskRepository(private val db: AppDatabase) : TaskRepository {
             cardDao.getCardsInColumn(column.id).mapNotNull { it.photoPath }
         }
         boardDao.delete(board)
-        photos.forEach(::deletePhotoFile)
+        photos.forEach(PhotoStorage::delete)
     }
 
     // ---------- Columns ----------
@@ -62,7 +62,7 @@ class OfflineTaskRepository(private val db: AppDatabase) : TaskRepository {
     override suspend fun deleteColumn(column: ColumnEntity) {
         val photos = cardDao.getCardsInColumn(column.id).mapNotNull { it.photoPath }
         columnDao.delete(column)
-        photos.forEach(::deletePhotoFile)
+        photos.forEach(PhotoStorage::delete)
     }
 
     // ---------- Cards ----------
@@ -108,14 +108,8 @@ class OfflineTaskRepository(private val db: AppDatabase) : TaskRepository {
         cardDao.getCardsDueBetween(from, to)
 
     override suspend fun deleteArchivedBefore(time: Long): Int {
-        cardDao.getArchivedBefore(time).mapNotNull { it.photoPath }.forEach(::deletePhotoFile)
+        cardDao.getArchivedBefore(time).mapNotNull { it.photoPath }.forEach(PhotoStorage::delete)
         return cardDao.deleteArchivedBefore(time)
-    }
-
-    // ---------- Helpers ----------
-
-    private fun deletePhotoFile(path: String) {
-        runCatching { File(path).delete() }
     }
 
     companion object {

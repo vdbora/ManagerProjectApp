@@ -15,14 +15,13 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.managerproject.ui.board.BoardScreen
+import com.example.managerproject.ui.camera.CameraScreen
 import com.example.managerproject.ui.boards.BoardsScreen
 import com.example.managerproject.ui.carddetail.CardDetailScreen
 import com.example.managerproject.ui.cardedit.CardEditScreen
 import com.example.managerproject.ui.navigation.AppDestinations.Args
 import com.example.managerproject.ui.onboarding.OnboardingScreen
 import com.example.managerproject.ui.settings.SettingsScreen
-import com.example.managerproject.ui.screens.TempAction
-import com.example.managerproject.ui.screens.TemporaryScreen
 
 private const val ANIM_MS = 300
 
@@ -125,17 +124,13 @@ fun AppNavHost(
 
         // ---------- Camera ----------
         composable(AppDestinations.CAMERA) {
-            TemporaryScreen(
-                title = "Camera",
-                description = "CameraX preview and capture.",
-                actions = listOf(
-                    TempAction("Use photo") {
-                        // Send the result back to the screen below (the form), then close
-                        navController.previousBackStackEntry?.savedStateHandle?.set(Args.PHOTO_PATH, "/test/photo.jpg")
-                        navController.popBackStack()
-                    }
-                ),
-                onNavigateUp = { navController.popBackStack() },
+            CameraScreen(
+                onPhotoTaken = { path ->
+                    // Send the result back to the screen below (the form), then close
+                    navController.previousBackStackEntry?.savedStateHandle?.set(Args.PHOTO_PATH, path)
+                    navController.popBackStack()
+                },
+                onBack = { navController.popBackStack() },
             )
         }
 

@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.managerproject.data.local.entity.CardEntity
 import com.example.managerproject.data.local.entity.ColumnEntity
 import com.example.managerproject.data.local.entity.Priority
+import com.example.managerproject.data.photos.PhotoStorage
 import com.example.managerproject.data.repository.TaskRepository
 import com.example.managerproject.ui.navigation.AppDestinations
 import kotlinx.coroutines.channels.Channel
@@ -80,6 +81,10 @@ class CardEditViewModel(
     private var original: CardEntity? = null
     private var initialForm = CardForm()
 
+    /** Photo files taken while this form was open (several if the user pressed Retake). */
+    private val newPhotos = mutableSetOf<String>()
+    private var saved = false
+
     init {
         viewModelScope.launch { load() }
     }
@@ -107,7 +112,10 @@ class CardEditViewModel(
     fun onDueDateChange(dueDate: Long?) = updateForm { it.copy(dueDate = dueDate) }
 
     /** Called with the path of a photo taken on the Camera screen, or null to remove it. */
-    fun onPhotoChange(path: String?) = updateForm { it.copy(photoPath = path) }
+    fun onPhotoChange(path: String?) {
+        if (path != null) newPhotos += path
+        updateForm { it.copy(photoPath = path) }
+    }
 
     private fun updateForm(change: (CardForm) -> CardForm) {
         _uiState.update { state ->
@@ -153,7 +161,21 @@ class CardEditViewModel(
                     )
                 )
             }
+            // Delete photo files that are no longer used: the old photo if it was replaced
+            // or removed, and extra photos from "Retake"
+            saved = true
+            (newPhotos + listOfNotNull(base?.photoPath))
+                .filter { it != f.photoPath }
+                .forEach(PhotoStorage::delete)
             _events.send(CardEditEvent.Saved)
         }
+    }
+
+    /**
+     * Called when the ViewModel is destroyed (the form closed, NOT on rotation).
+     * If the form was cancelled, the photos taken here belong to no card: delete them.
+     */
+    override fun onCleared() {
+        if (!saved) newPhotos.forEach(PhotoStorage::delete)
     }
 }
