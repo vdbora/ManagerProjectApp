@@ -2,6 +2,8 @@ package com.example.managerproject
 
 import android.graphics.Color
 import android.os.Bundle
+import android.view.HapticFeedbackConstants
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -10,9 +12,11 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.managerproject.data.preferences.ThemeMode
 import com.example.managerproject.data.preferences.UserPreferences
+import com.example.managerproject.sensors.ShakeEffect
 import com.example.managerproject.ui.navigation.AppDestinations
 import com.example.managerproject.ui.navigation.AppNavHost
 import com.example.managerproject.ui.theme.ManagerProjectTheme
@@ -23,7 +27,9 @@ import com.example.managerproject.ui.theme.ManagerProjectTheme
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val preferencesRepository = (application as ManagerApplication).container.userPreferencesRepository
+        val container = (application as ManagerApplication).container
+        val preferencesRepository = container.userPreferencesRepository
+        val undoDeleteManager = container.undoDeleteManager
 
         setContent {
             // The theme setting from DataStore. When it changes in Settings, this Flow
@@ -60,6 +66,24 @@ class MainActivity : ComponentActivity() {
                         if (loaded.onboardingCompleted) AppDestinations.BOARDS else AppDestinations.ONBOARDING
                     }
                     AppNavHost(startDestination = startDestination)
+
+                    // Accelerometer: shake the phone to undo the last card delete (on every screen)
+                    val view = LocalView.current
+                    ShakeEffect(
+                        enabled = loaded.shakeToUndo,
+                        sensitivity = loaded.shakeSensitivity,
+                        onShake = {
+                            val restored = undoDeleteManager.undo()
+                            val message = if (restored != null) {
+                                // Short vibration so the user feels that the shake worked
+                                view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                                "Restored \"${restored.title}\""
+                            } else {
+                                "Nothing to undo"
+                            }
+                            Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show()
+                        },
+                    )
                 }
             }
         }

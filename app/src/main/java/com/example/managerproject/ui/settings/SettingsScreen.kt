@@ -53,6 +53,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.managerproject.data.preferences.ThemeMode
 import com.example.managerproject.data.preferences.UserPreferences
+import com.example.managerproject.sensors.hasAccelerometer
 import com.example.managerproject.ui.AppViewModelProvider
 
 @Composable
@@ -102,6 +103,9 @@ fun SettingsContent(
             Modifier.padding(innerPadding).fillMaxSize().verticalScroll(rememberScrollState()),
             contentAlignment = Alignment.TopCenter,
         ) {
+            // Sensors can be missing (e.g. some tablets): then the shake option is disabled
+            val context = LocalContext.current
+            val hasAccelerometer = remember { context.hasAccelerometer() }
             Column(
                 Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(16.dp),
             ) {
@@ -113,14 +117,15 @@ fun SettingsContent(
                     SwitchRow(
                         icon = Icons.Filled.Vibration,
                         title = "Shake to undo",
-                        subtitle = "Shake the phone to restore the last deleted card",
-                        checked = preferences.shakeToUndo,
+                        subtitle = if (hasAccelerometer) "Shake the phone to restore the last deleted card" else "No accelerometer on this device",
+                        checked = preferences.shakeToUndo && hasAccelerometer,
                         onCheckedChange = onShakeToUndoChange,
+                        enabled = hasAccelerometer,
                         tag = "shake_switch",
                     )
                     SensitivitySlider(
                         value = preferences.shakeSensitivity,
-                        enabled = preferences.shakeToUndo,
+                        enabled = preferences.shakeToUndo && hasAccelerometer,
                         onValueChange = onShakeSensitivityChange,
                     )
                 }
@@ -225,16 +230,17 @@ private fun SwitchRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     tag: String,
+    enabled: Boolean = true,
 ) {
     ListItem(
         headlineContent = { Text(title) },
         supportingContent = { Text(subtitle) },
         leadingContent = { Icon(icon, contentDescription = null) },
-        trailingContent = { Switch(checked = checked, onCheckedChange = null) },
+        trailingContent = { Switch(checked = checked, onCheckedChange = null, enabled = enabled) },
         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         // The whole row toggles the switch (bigger touch target)
         modifier = Modifier
-            .toggleable(value = checked, onValueChange = onCheckedChange, role = Role.Switch)
+            .toggleable(value = checked, onValueChange = onCheckedChange, enabled = enabled, role = Role.Switch)
             .testTag(tag),
     )
 }
