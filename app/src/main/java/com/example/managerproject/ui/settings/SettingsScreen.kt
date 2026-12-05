@@ -53,8 +53,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.managerproject.data.preferences.ThemeMode
 import com.example.managerproject.data.preferences.UserPreferences
+import com.example.managerproject.sensors.LightThemeDecider
 import com.example.managerproject.sensors.hasAccelerometer
+import com.example.managerproject.sensors.hasLightSensor
+import com.example.managerproject.sensors.rememberAmbientLux
 import com.example.managerproject.ui.AppViewModelProvider
+import kotlin.math.roundToInt
 
 @Composable
 fun SettingsScreen(
@@ -177,19 +181,34 @@ private val themeOptions = listOf(
 /** Radio-button list. selectableGroup() lets TalkBack announce it as one group of choices. */
 @Composable
 private fun ThemeSection(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
+    val context = LocalContext.current
+    val hasLightSensor = remember { context.hasLightSensor() }
+    // Live reading while Auto is selected, so the user sees what the sensor measures
+    val lux = rememberAmbientLux(enabled = selected == ThemeMode.AUTO && hasLightSensor)
+
     SettingsCard(Modifier.selectableGroup()) {
         themeOptions.forEach { option ->
+            val isAuto = option.mode == ThemeMode.AUTO
+            val enabled = !isAuto || hasLightSensor
+            val subtitle = when {
+                !isAuto -> option.subtitle
+                !hasLightSensor -> "No light sensor on this device"
+                lux != null -> "Now ${lux.roundToInt()} lx · dark below ${LightThemeDecider.DARK_BELOW_LUX.roundToInt()} lx, " +
+                    "light above ${LightThemeDecider.LIGHT_ABOVE_LUX.roundToInt()} lx"
+                else -> option.subtitle
+            }
             ListItem(
                 headlineContent = { Text(option.title) },
-                supportingContent = { Text(option.subtitle) },
+                supportingContent = { Text(subtitle) },
                 leadingContent = { Icon(option.icon, contentDescription = null) },
                 // onClick = null: the whole row handles the click, not only the small radio button
-                trailingContent = { RadioButton(selected = option.mode == selected, onClick = null) },
+                trailingContent = { RadioButton(selected = option.mode == selected, onClick = null, enabled = enabled) },
                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                 modifier = Modifier
                     .selectable(
                         selected = option.mode == selected,
                         onClick = { onSelect(option.mode) },
+                        enabled = enabled,
                         role = Role.RadioButton,
                     )
                     .testTag("theme_${option.mode.name.lowercase()}"),

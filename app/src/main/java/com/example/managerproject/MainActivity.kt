@@ -10,13 +10,18 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.managerproject.data.preferences.ThemeMode
 import com.example.managerproject.data.preferences.UserPreferences
+import com.example.managerproject.sensors.LightThemeDecider
 import com.example.managerproject.sensors.ShakeEffect
+import com.example.managerproject.sensors.rememberAmbientLux
 import com.example.managerproject.ui.navigation.AppDestinations
 import com.example.managerproject.ui.navigation.AppNavHost
 import com.example.managerproject.ui.theme.ManagerProjectTheme
@@ -40,11 +45,22 @@ class MainActivity : ComponentActivity() {
             val loaded: UserPreferences? = preferences
 
             val systemDark = isSystemInDarkTheme()
-            val darkTheme = when (loaded?.themeMode ?: ThemeMode.SYSTEM) {
+            val themeMode = loaded?.themeMode ?: ThemeMode.SYSTEM
+
+            // Light sensor: only listened to in AUTO mode. autoDark starts from the system theme
+            // and is then updated from the lux value with hysteresis (see LightThemeDecider).
+            val lux = rememberAmbientLux(enabled = themeMode == ThemeMode.AUTO)
+            var autoDark by rememberSaveable { mutableStateOf(systemDark) }
+            LaunchedEffect(lux) {
+                if (lux != null) autoDark = LightThemeDecider.isDark(autoDark, lux)
+            }
+
+            val darkTheme = when (themeMode) {
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
-                // AUTO will use the ambient light sensor (later commit); until then it follows the system
-                ThemeMode.SYSTEM, ThemeMode.AUTO -> systemDark
+                ThemeMode.SYSTEM -> systemDark
+                // No reading yet (or no light sensor on the device): follow the system
+                ThemeMode.AUTO -> if (lux != null) autoDark else systemDark
             }
 
             // Draw behind the status and navigation bars, and make their icons
