@@ -23,6 +23,10 @@ object AppDestinations {
     const val CARD_DETAIL = "card/{${Args.CARD_ID}}"
     fun cardDetail(cardId: Long) = "card/$cardId"
 
+    /** Deep link used by the reminder notification to open a card from outside the app. */
+    const val CARD_DEEP_LINK = "managerproject://card/{${Args.CARD_ID}}"
+    fun cardDeepLink(cardId: Long) = "managerproject://card/$cardId"
+
     /**
      * Add or edit a card. Optional arguments:
      * new card  -> boardId + columnId (cardId = -1)

@@ -9,6 +9,7 @@ import com.example.managerproject.data.preferences.UserPreferencesRepository
 import com.example.managerproject.data.repository.OfflineTaskRepository
 import com.example.managerproject.data.repository.TaskRepository
 import com.example.managerproject.data.undo.UndoDeleteManager
+import com.example.managerproject.work.WorkScheduler
 import kotlinx.coroutines.CoroutineScope
 
 /** One DataStore file (user_settings.preferences_pb) for the whole app. */
@@ -23,6 +24,7 @@ interface AppContainer {
     val taskRepository: TaskRepository
     val undoDeleteManager: UndoDeleteManager
     val userPreferencesRepository: UserPreferencesRepository
+    val workScheduler: WorkScheduler
 }
 
 /** Real container used by the running app. */
@@ -45,4 +47,7 @@ class DefaultAppContainer(
     override val userPreferencesRepository: UserPreferencesRepository by lazy {
         UserPreferencesRepository(context.dataStore)
     }
+
+    // Background jobs (WorkManager): reminders and cleanup
+    override val workScheduler: WorkScheduler by lazy { WorkScheduler(context) }
 }

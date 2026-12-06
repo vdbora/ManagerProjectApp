@@ -112,6 +112,8 @@ class OfflineTaskRepository(private val db: AppDatabase) : TaskRepository {
         return cardDao.deleteArchivedBefore(time)
     }
 
+    override suspend fun getAllPhotoPaths(): List<String> = cardDao.getAllPhotoPaths()
+
     companion object {
         /** The three columns every new board starts with. */
         fun defaultColumns(boardId: Long) = listOf(

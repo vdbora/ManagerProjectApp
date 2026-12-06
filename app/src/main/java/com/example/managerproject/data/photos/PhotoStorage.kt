@@ -24,4 +24,8 @@ object PhotoStorage {
         if (path == null) return
         runCatching { File(path).delete() }
     }
+
+    /** All photo files in the folder (used by the cleanup worker to find unused ones). */
+    fun allPhotoFiles(context: Context): List<File> =
+        File(context.filesDir, FOLDER).listFiles()?.filter { it.isFile }.orEmpty()
 }

@@ -77,4 +77,8 @@ interface CardDao {
     /** DELETE for the cleanup worker. Returns how many rows were removed. */
     @Query("DELETE FROM cards WHERE isArchived = 1 AND updatedAt < :time")
     suspend fun deleteArchivedBefore(time: Long): Int
+
+    /** Every photo file that is still used by a card (the rest can be deleted). */
+    @Query("SELECT photoPath FROM cards WHERE photoPath IS NOT NULL")
+    suspend fun getAllPhotoPaths(): List<String>
 }

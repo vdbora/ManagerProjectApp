@@ -14,6 +14,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import androidx.navigation.navDeepLink
 import com.example.managerproject.ui.board.BoardScreen
 import com.example.managerproject.ui.camera.CameraScreen
 import com.example.managerproject.ui.boards.BoardsScreen
@@ -92,6 +93,8 @@ fun AppNavHost(
         // ---------- Card detail ----------
         composable(
             route = AppDestinations.CARD_DETAIL,
+            // The notification opens this screen through the deep link (Boards is put behind it)
+            deepLinks = listOf(navDeepLink { uriPattern = AppDestinations.CARD_DEEP_LINK }),
             arguments = listOf(navArgument(Args.CARD_ID) { type = NavType.LongType }),
         ) {
             CardDetailScreen(

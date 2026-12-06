@@ -37,7 +37,8 @@ object AppViewModelProvider {
             CardDetailViewModel(createSavedStateHandle(), container.taskRepository, container.undoDeleteManager)
         }
         initializer {
-            SettingsViewModel(managerApplication().container.userPreferencesRepository)
+            val container = managerApplication().container
+            SettingsViewModel(container.userPreferencesRepository, container.workScheduler)
         }
         initializer {
             OnboardingViewModel(managerApplication().container.userPreferencesRepository)

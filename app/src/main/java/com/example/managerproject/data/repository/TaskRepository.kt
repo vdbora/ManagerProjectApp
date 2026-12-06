@@ -55,4 +55,7 @@ interface TaskRepository {
 
     /** Deletes archived cards older than [time] and their photo files. Returns how many. */
     suspend fun deleteArchivedBefore(time: Long): Int
+
+    /** Paths of all photo files that cards still use. */
+    suspend fun getAllPhotoPaths(): List<String>
 }

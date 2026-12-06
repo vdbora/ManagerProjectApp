@@ -1,5 +1,14 @@
 package com.example.managerproject.ui.settings
 
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,15 +26,19 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
+import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.BrightnessAuto
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.SettingsBrightness
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -36,10 +49,12 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -49,6 +64,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.managerproject.data.preferences.ThemeMode
@@ -58,6 +74,7 @@ import com.example.managerproject.sensors.hasAccelerometer
 import com.example.managerproject.sensors.hasLightSensor
 import com.example.managerproject.sensors.rememberAmbientLux
 import com.example.managerproject.ui.AppViewModelProvider
+import com.example.managerproject.work.ReminderNotifications
 import kotlin.math.roundToInt
 
 @Composable
@@ -67,13 +84,44 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+
+    // Android 13+: notifications need the POST_NOTIFICATIONS runtime permission
+    var notificationsAllowed by remember { mutableStateOf(ReminderNotifications.canNotify(context)) }
+    val notificationPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { notificationsAllowed = ReminderNotifications.canNotify(context) }
+    // Check again when coming back from the system settings
+    LifecycleResumeEffect(Unit) {
+        notificationsAllowed = ReminderNotifications.canNotify(context)
+        onPauseOrDispose { }
+    }
+    val askForNotifications = {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !ReminderNotifications.hasPermission(context)) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            // Permission granted but notifications switched off for the app: open its notification settings
+            context.openNotificationSettings()
+        }
+    }
+
     SettingsContent(
         preferences = uiState.preferences,
+        checkStatus = uiState.checkStatus,
+        cleanupStatus = uiState.cleanupStatus,
+        notificationsAllowed = notificationsAllowed,
         onBack = onBack,
         onThemeModeChange = viewModel::setThemeMode,
         onShakeToUndoChange = viewModel::setShakeToUndo,
         onShakeSensitivityChange = viewModel::setShakeSensitivity,
-        onRemindersChange = viewModel::setRemindersEnabled,
+        onRemindersChange = { enabled ->
+            viewModel.setRemindersEnabled(enabled)
+            // Ask for the permission at the moment the user switches reminders on
+            if (enabled && !notificationsAllowed) askForNotifications()
+        },
+        onAllowNotifications = askForNotifications,
+        onCheckNow = viewModel::checkRemindersNow,
+        onCleanupNow = viewModel::cleanupNow,
         onShowOnboarding = onShowOnboarding,
     )
 }
@@ -89,6 +137,12 @@ fun SettingsContent(
     onShakeSensitivityChange: (Float) -> Unit,
     onRemindersChange: (Boolean) -> Unit,
     onShowOnboarding: () -> Unit,
+    checkStatus: String? = null,
+    cleanupStatus: String? = null,
+    notificationsAllowed: Boolean = true,
+    onAllowNotifications: () -> Unit = {},
+    onCheckNow: () -> Unit = {},
+    onCleanupNow: () -> Unit = {},
 ) {
     Scaffold(
         topBar = {
@@ -139,10 +193,43 @@ fun SettingsContent(
                     SwitchRow(
                         icon = Icons.Filled.Notifications,
                         title = "Due date reminders",
-                        subtitle = "Daily notification about cards due within 24 hours",
+                        subtitle = "Daily check at 9:00 for cards due today or tomorrow",
                         checked = preferences.remindersEnabled,
                         onCheckedChange = onRemindersChange,
                         tag = "reminders_switch",
+                    )
+                    if (preferences.remindersEnabled && !notificationsAllowed) {
+                        ListItem(
+                            headlineContent = { Text("Notifications are blocked") },
+                            supportingContent = { Text("Allow notifications to receive reminders") },
+                            leadingContent = {
+                                Icon(Icons.Filled.NotificationsOff, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                            },
+                            trailingContent = { TextButton(onClick = onAllowNotifications) { Text("Allow") } },
+                            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                        )
+                    }
+                    ActionRow(
+                        icon = Icons.Filled.NotificationsActive,
+                        title = "Check now",
+                        subtitle = checkStatus ?: "Run the reminder check once, right away",
+                        buttonLabel = "Check",
+                        enabled = preferences.remindersEnabled,
+                        onClick = onCheckNow,
+                        tag = "check_now",
+                    )
+                }
+
+                SectionTitle("Storage")
+                SettingsCard {
+                    ActionRow(
+                        icon = Icons.Filled.CleaningServices,
+                        title = "Clean up",
+                        subtitle = cleanupStatus ?: "Delete archived cards older than 30 days and unused photos (runs weekly)",
+                        buttonLabel = "Clean",
+                        enabled = true,
+                        onClick = onCleanupNow,
+                        tag = "cleanup_now",
                     )
                 }
 
@@ -301,4 +388,38 @@ private fun appVersion(): String {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
             .getOrNull() ?: "1.0"
     }
+}
+
+/** A setting row with a button on the right that starts something (here: a WorkManager job). */
+@Composable
+private fun ActionRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    buttonLabel: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    tag: String,
+) {
+    ListItem(
+        headlineContent = { Text(title) },
+        supportingContent = { Text(subtitle) },
+        leadingContent = { Icon(icon, contentDescription = null) },
+        trailingContent = {
+            FilledTonalButton(onClick = onClick, enabled = enabled, modifier = Modifier.testTag(tag)) {
+                Text(buttonLabel)
+            }
+        },
+        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    )
+}
+
+/** Opens this app's notification settings (Android 8+), or the app details page on older versions. */
+private fun Context.openNotificationSettings() {
+    val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+    } else {
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
+    }
+    startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }
