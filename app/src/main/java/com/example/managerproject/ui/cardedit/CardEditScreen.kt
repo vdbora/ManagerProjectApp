@@ -24,6 +24,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DisplayMode
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
@@ -60,6 +61,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.example.managerproject.data.local.entity.Priority
 import com.example.managerproject.ui.AppViewModelProvider
+import com.example.managerproject.ui.adaptive.isShort
+import com.example.managerproject.ui.adaptive.isWide
+import com.example.managerproject.ui.adaptive.windowSizeClass
 import com.example.managerproject.ui.components.Formatters
 import java.io.File
 
@@ -139,7 +143,6 @@ fun CardEditContent(
     onTakePhoto: () -> Unit,
     onRemovePhoto: () -> Unit,
 ) {
-    val form = uiState.form
     Scaffold(
         topBar = {
             TopAppBar(
@@ -154,65 +157,105 @@ fun CardEditContent(
         },
     ) { innerPadding ->
         if (uiState.isLoading) return@Scaffold
+        val wide = windowSizeClass().isWide
         Box(Modifier.padding(innerPadding).fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             // The form scrolls, so nothing is cut off in landscape or with a big font;
             // widthIn keeps it readable on wide screens instead of stretching it.
-            Column(
-                modifier = Modifier
-                    .widthIn(max = 640.dp)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .imePadding()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                OutlinedTextField(
-                    value = form.title,
-                    onValueChange = onTitleChange,
-                    label = { Text("Title *") },
-                    singleLine = true,
-                    isError = uiState.titleError != null,
-                    supportingText = {
-                        Text(uiState.titleError ?: "${form.title.length}/$MAX_CARD_TITLE")
-                    },
-                    modifier = Modifier.fillMaxWidth().testTag("card_title_field"),
-                )
-                OutlinedTextField(
-                    value = form.description,
-                    onValueChange = onDescriptionChange,
-                    label = { Text("Description") },
-                    minLines = 3,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    ColumnDropdown(uiState, onColumnChange, Modifier.weight(1f))
-                    DueDateField(form.dueDate, onDueDateChange, Modifier.weight(1f))
-                }
-
-                Text("Priority", style = MaterialTheme.typography.labelLarge)
-                val priorities = listOf(Priority.LOW, Priority.MEDIUM, Priority.HIGH)
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    priorities.forEachIndexed { index, p ->
-                        SegmentedButton(
-                            selected = form.priority == p,
-                            onClick = { onPriorityChange(p) },
-                            shape = SegmentedButtonDefaults.itemShape(index, priorities.size),
-                            label = { Text(Formatters.priorityLabel(p)) },
-                        )
+            val formModifier = Modifier
+                .widthIn(max = if (wide) 1000.dp else 640.dp)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .imePadding()
+                .padding(16.dp)
+            if (wide) {
+                // Landscape / tablet: two panes. Texts on the left, details on the right,
+                // so the whole form fits on a short, wide screen.
+                Row(formModifier, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        TextFields(uiState, onTitleChange, onDescriptionChange, descriptionLines = 6)
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        DetailFields(uiState, onSave, onColumnChange, onPriorityChange, onDueDateChange, onTakePhoto, onRemovePhoto)
                     }
                 }
-
-                Text("Photo", style = MaterialTheme.typography.labelLarge)
-                PhotoSection(form.photoPath, onTakePhoto, onRemovePhoto)
-
-                Button(
-                    onClick = onSave,
-                    enabled = !uiState.isSaving,
-                    modifier = Modifier.fillMaxWidth().height(48.dp).testTag("card_save_button"),
-                ) { Text("Save") }
+            } else {
+                // Portrait phone: one column
+                Column(formModifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    TextFields(uiState, onTitleChange, onDescriptionChange, descriptionLines = 3)
+                    DetailFields(uiState, onSave, onColumnChange, onPriorityChange, onDueDateChange, onTakePhoto, onRemovePhoto)
+                }
             }
         }
     }
+}
+
+/** Title (required, with counter / error) and description. */
+@Composable
+private fun TextFields(
+    uiState: CardEditUiState,
+    onTitleChange: (String) -> Unit,
+    onDescriptionChange: (String) -> Unit,
+    descriptionLines: Int,
+) {
+    val form = uiState.form
+    OutlinedTextField(
+        value = form.title,
+        onValueChange = onTitleChange,
+        label = { Text("Title *") },
+        singleLine = true,
+        isError = uiState.titleError != null,
+        supportingText = {
+            Text(uiState.titleError ?: "${form.title.length}/$MAX_CARD_TITLE")
+        },
+        modifier = Modifier.fillMaxWidth().testTag("card_title_field"),
+    )
+    OutlinedTextField(
+        value = form.description,
+        onValueChange = onDescriptionChange,
+        label = { Text("Description") },
+        minLines = descriptionLines,
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+/** Column, due date, priority, photo and the Save button. */
+@Composable
+private fun DetailFields(
+    uiState: CardEditUiState,
+    onSave: () -> Unit,
+    onColumnChange: (Long) -> Unit,
+    onPriorityChange: (Int) -> Unit,
+    onDueDateChange: (Long?) -> Unit,
+    onTakePhoto: () -> Unit,
+    onRemovePhoto: () -> Unit,
+) {
+    val form = uiState.form
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        ColumnDropdown(uiState, onColumnChange, Modifier.weight(1f))
+        DueDateField(form.dueDate, onDueDateChange, Modifier.weight(1f))
+    }
+
+    Text("Priority", style = MaterialTheme.typography.labelLarge)
+    val priorities = listOf(Priority.LOW, Priority.MEDIUM, Priority.HIGH)
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        priorities.forEachIndexed { index, p ->
+            SegmentedButton(
+                selected = form.priority == p,
+                onClick = { onPriorityChange(p) },
+                shape = SegmentedButtonDefaults.itemShape(index, priorities.size),
+                label = { Text(Formatters.priorityLabel(p)) },
+            )
+        }
+    }
+
+    Text("Photo", style = MaterialTheme.typography.labelLarge)
+    PhotoSection(form.photoPath, onTakePhoto, onRemovePhoto)
+
+    Button(
+        onClick = onSave,
+        enabled = !uiState.isSaving,
+        modifier = Modifier.fillMaxWidth().height(48.dp).testTag("card_save_button"),
+    ) { Text("Save") }
 }
 
 /** Material 3 exposed dropdown listing the columns of the board. */
@@ -271,7 +314,10 @@ private fun DueDateField(dueDate: Long?, onDueDateChange: (Long?) -> Unit, modif
         )
     }
     if (showPicker) {
+        // On a short screen (phone landscape) the calendar grid does not fit: start with the text input mode
+        val short = windowSizeClass().isShort
         val state = rememberDatePickerState(
+            initialDisplayMode = if (short) DisplayMode.Input else DisplayMode.Picker,
             initialSelectedDateMillis = dueDate?.let { Formatters.localToPickerUtc(it) }
                 ?: Formatters.localToPickerUtc(System.currentTimeMillis()),
         )

@@ -9,6 +9,9 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
+import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +25,7 @@ import com.example.managerproject.data.preferences.UserPreferences
 import com.example.managerproject.sensors.LightThemeDecider
 import com.example.managerproject.sensors.ShakeEffect
 import com.example.managerproject.sensors.rememberAmbientLux
+import com.example.managerproject.ui.adaptive.LocalWindowSizeClass
 import com.example.managerproject.ui.navigation.AppDestinations
 import com.example.managerproject.ui.navigation.AppNavHost
 import com.example.managerproject.ui.theme.ManagerProjectTheme
@@ -29,6 +33,7 @@ import com.example.managerproject.ui.theme.ManagerProjectTheme
 /**
  * Single activity of the app. Every screen is a composable destination inside AppNavHost.
  */
+@OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -81,7 +86,12 @@ class MainActivity : ComponentActivity() {
                     val startDestination = rememberSaveable {
                         if (loaded.onboardingCompleted) AppDestinations.BOARDS else AppDestinations.ONBOARDING
                     }
-                    AppNavHost(startDestination = startDestination)
+                    // Window size class (Compact / Medium / Expanded), recalculated on rotation and resize,
+                    // and given to every screen through LocalWindowSizeClass
+                    val windowSizeClass = calculateWindowSizeClass(this@MainActivity)
+                    CompositionLocalProvider(LocalWindowSizeClass provides windowSizeClass) {
+                        AppNavHost(startDestination = startDestination)
+                    }
 
                     // Accelerometer: shake the phone to undo the last card delete (on every screen)
                     val view = LocalView.current

@@ -57,6 +57,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.managerproject.data.local.entity.BoardSummary
+import com.example.managerproject.ui.adaptive.isShort
+import com.example.managerproject.ui.adaptive.windowSizeClass
 import com.example.managerproject.ui.AppViewModelProvider
 import com.example.managerproject.ui.components.BoardColors
 
@@ -141,6 +143,8 @@ fun BoardsContent(
                 onClick = onNewBoard,
                 icon = { Icon(Icons.Filled.Add, contentDescription = null) },
                 text = { Text("New board") },
+                // Phone in landscape: just the "+" icon, so the FAB covers less of the short screen
+                expanded = !windowSizeClass().isShort,
                 modifier = Modifier.testTag("new_board_fab"),
             )
         },
