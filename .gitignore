@@ -16,3 +16,4 @@ local.properties
 /.kotlin
 /app/build
 /.idea/deviceManager.xml
+/.idea/androidTestResultsUserPreferences.xml

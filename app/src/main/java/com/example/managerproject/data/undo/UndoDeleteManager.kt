@@ -16,7 +16,7 @@ import java.io.File
  *
  * It lives in the AppContainer (one instance for the whole app), because the card is
  * deleted on the Card Detail screen but the Undo snackbar is shown on the Board screen.
- * The shake gesture (accelerometer) will use the same [undo] later.
+ * The shake gesture (accelerometer, see ShakeEffect in MainActivity) calls the same [undo].
  *
  * Work runs in the application scope, so it finishes even if the screen that
  * started it is already closed.

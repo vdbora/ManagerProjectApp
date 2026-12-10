@@ -65,8 +65,8 @@ private val DarkColorScheme = darkColorScheme(
  * all come from one place (MaterialTheme). Dynamic colour (Android 12 wallpaper colours)
  * is intentionally not used, so the app always keeps its own orange identity.
  *
- * @param darkTheme true for the dark scheme. Defaults to the system setting;
- *                  later the Settings screen and the light sensor decide this.
+ * @param darkTheme true for the dark scheme. MainActivity passes the value chosen in Settings
+ *                  (System / Light / Dark / Auto by the light sensor); the default is the system setting.
  */
 @Composable
 fun ManagerProjectTheme(
