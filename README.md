@@ -9,6 +9,11 @@ All data stays on the device (Room + DataStore); the app works fully offline.
 
 ---
 
+**Clickable prototype (Penpot, view-only):**
+[open the prototype](https://design.penpot.app/?screen=viewer&file-id=91105550-651e-80c4-8009-14c52e2734bb&page-id=91105550-651e-80c4-8009-14c52e2734bc&section=interactions&index=0&share-id=a7dafb7b-ad4d-47aa-9cfd-17fbfa2b511e)
+
+---
+
 ## Features
 
 | Area | What the app does |
